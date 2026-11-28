@@ -18,7 +18,7 @@ import logging
 from bot_instance import bot
 from config import (
     AD_AUTO_STOP_HOURS, AD_REMINDER_HOURS,
-    REMINDER_DAYS_BEFORE, BACKGROUND_LOOP_INTERVAL,
+    REMINDER_DAYS_BEFORE, BACKGROUND_LOOP_INTERVAL, is_superdriver,
 )
 from storage import ads_store, users_store, save_ads, save_users, get_user
 from utils import fmt_date
@@ -104,6 +104,8 @@ async def subscription_watch_loop():
         changed = False
         for uid, u in list(users_store.data["users"].items()):
             try:
+                if is_superdriver(uid):
+                    continue
                 sub = u.get("subscription") or {}
                 if not sub.get("active") or sub.get("end") is None:
                     continue  # umrbod yoki faol emas

@@ -10,7 +10,7 @@ from aiogram.dispatcher import FSMContext
 from aiogram.utils.exceptions import TelegramAPIError
 
 from bot_instance import bot, dp
-from config import ADMINS, DRIVER_CHANNELS
+from config import ADMINS, DRIVER_CHANNELS, is_superdriver
 from storage import get_user, save_users, save_ads, ads_store
 from states import DriverStates
 from stickers import send_sticker_safe
@@ -53,6 +53,8 @@ async def driver_get_phone(message: types.Message, state: FSMContext):
 
 # ==================== E'LON BERISH (oxirgi e'londan davom etish) ====================
 def _driver_ready(u: dict, uid: str = None) -> bool:
+    if is_superdriver(uid):
+        return True
     is_admin = uid is not None and int(uid) in ADMINS
     if u.get("driver_status") != "approved":
         return False

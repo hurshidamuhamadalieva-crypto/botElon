@@ -12,18 +12,26 @@ from aiogram.dispatcher import FSMContext
 from bot_instance import bot, dp
 from config import (
     TARIFFS, ADMINS, ADMIN_PHONE, ADMIN_USERNAME,
-    PAYMENT_CARD, CLICK_MERCHANT_ID, PAYME_MERCHANT_ID,
+    PAYMENT_CARD, CLICK_MERCHANT_ID, PAYME_MERCHANT_ID, is_superdriver,
 )
 from storage import get_user, save_users, payments_store, save_payments
 from states import DriverStates
 from utils import new_id, display_name, fmt_money
 from keyboards import (
     tariff_kb, payment_method_kb, contact_admin_kb,
-    admin_payment_decision_kb, cancel_inline_kb,
+    admin_payment_decision_kb, cancel_inline_kb, driver_main_kb,
 )
 
 
+async def _redirect_superdriver_to_menu(chat_id: int, uid: int):
+    get_user(str(uid))
+    await save_users()
+    await bot.send_message(chat_id, "Haydovchi bo‘limi:", reply_markup=driver_main_kb())
+
+
 async def show_tariffs(chat_id: int):
+    if is_superdriver(chat_id):
+        return await _redirect_superdriver_to_menu(chat_id, chat_id)
     await bot.send_message(
         chat_id,
         "💳 <b>Obuna tariflari</b>\n\n"
@@ -35,6 +43,9 @@ async def show_tariffs(chat_id: int):
 
 @dp.callback_query_handler(lambda c: c.data.startswith("tariff:"))
 async def choose_tariff(call: types.CallbackQuery):
+    if is_superdriver(call.from_user.id):
+        await _redirect_superdriver_to_menu(call.message.chat.id, call.from_user.id)
+        return await call.answer()
     tariff_key = call.data.split(":")[1]
     tariff = TARIFFS.get(tariff_key)
     if not tariff:
@@ -59,6 +70,9 @@ async def choose_tariff(call: types.CallbackQuery):
 
 @dp.callback_query_handler(lambda c: c.data == "pm:back")
 async def payment_method_back(call: types.CallbackQuery):
+    if is_superdriver(call.from_user.id):
+        await _redirect_superdriver_to_menu(call.message.chat.id, call.from_user.id)
+        return await call.answer()
     try:
         await call.message.edit_text("💳 <b>Obuna tariflari</b>\n\nTarifni tanlang:", reply_markup=tariff_kb())
     except Exception:
@@ -84,6 +98,8 @@ async def _create_payment_record(uid: str, tariff_key: str, method: str, receipt
 
 async def _notify_admins_payment(payment_id: str):
     p = payments_store.data["payments"][payment_id]
+    if is_superdriver(p["uid"]):
+        return
     tariff = TARIFFS[p["tariff"]]
     u = get_user(p["uid"])
     name = display_name(u, p["uid"])
@@ -116,6 +132,9 @@ async def _notify_admins_payment(payment_id: str):
 # ---------- 1) ADMIN ORQALI MUROJAAT ----------
 @dp.callback_query_handler(lambda c: c.data.startswith("pm:admin:"))
 async def payment_via_admin(call: types.CallbackQuery):
+    if is_superdriver(call.from_user.id):
+        await _redirect_superdriver_to_menu(call.message.chat.id, call.from_user.id)
+        return await call.answer()
     tariff_key = call.data.split(":")[2]
     uid = str(call.from_user.id)
 
@@ -137,6 +156,9 @@ async def payment_via_admin(call: types.CallbackQuery):
 # ---------- 2) CLICK / PAYME ----------
 @dp.callback_query_handler(lambda c: c.data.startswith("pm:click:"))
 async def payment_via_click(call: types.CallbackQuery):
+    if is_superdriver(call.from_user.id):
+        await _redirect_superdriver_to_menu(call.message.chat.id, call.from_user.id)
+        return await call.answer()
     if not CLICK_MERCHANT_ID and not PAYME_MERCHANT_ID:
         return await call.answer(
             "⏳ Bu to‘lov usuli hozircha vaqtinchalik mavjud emas.",
@@ -149,6 +171,10 @@ async def payment_via_click(call: types.CallbackQuery):
 # ---------- 3) CHEK ORQALI ----------
 @dp.callback_query_handler(lambda c: c.data.startswith("pm:receipt:"))
 async def payment_via_receipt(call: types.CallbackQuery, state: FSMContext):
+    if is_superdriver(call.from_user.id):
+        await state.finish()
+        await _redirect_superdriver_to_menu(call.message.chat.id, call.from_user.id)
+        return await call.answer()
     tariff_key = call.data.split(":")[2]
     await state.update_data(receipt_tariff=tariff_key)
     await state.set_state(DriverStates.waiting_receipt_photo)
@@ -172,6 +198,9 @@ async def payment_via_receipt(call: types.CallbackQuery, state: FSMContext):
 @dp.message_handler(state=DriverStates.waiting_receipt_photo, content_types=["photo"])
 async def receipt_photo_received(message: types.Message, state: FSMContext):
     uid = str(message.from_user.id)
+    if is_superdriver(uid):
+        await state.finish()
+        return await _redirect_superdriver_to_menu(message.chat.id, message.from_user.id)
     data = await state.get_data()
     tariff_key = data.get("receipt_tariff")
     await state.finish()
@@ -190,4 +219,7 @@ async def receipt_photo_received(message: types.Message, state: FSMContext):
 
 @dp.message_handler(state=DriverStates.waiting_receipt_photo, content_types=["text"])
 async def receipt_photo_wrong_type(message: types.Message, state: FSMContext):
+    if is_superdriver(message.from_user.id):
+        await state.finish()
+        return await _redirect_superdriver_to_menu(message.chat.id, message.from_user.id)
     await message.answer("📸 Iltimos, to‘lov CHEKINING RASMINI yuboring.", reply_markup=cancel_inline_kb())

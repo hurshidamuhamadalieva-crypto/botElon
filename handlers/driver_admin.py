@@ -7,7 +7,7 @@ from aiogram import types
 from aiogram.dispatcher import FSMContext
 
 from bot_instance import bot, dp
-from config import ADMINS
+from config import ADMINS, is_superdriver
 from storage import get_user, save_users, users_store
 from states import DriverStates
 from utils import display_name
@@ -19,6 +19,8 @@ from keyboards import (
 
 
 async def notify_admins_new_application(uid: str, full_name: str, username: str):
+    if is_superdriver(uid):
+        return
     kb = admin_driver_decision_kb(uid)
     username_display = f"@{username}" if username else "—"
     notifs = []
@@ -50,6 +52,10 @@ async def render_driver_section(chat_id: int, uid: int, state: FSMContext):
             u["subscription"]["active"] = True
             await save_users()
         return await bot.send_message(chat_id, "Haydovchi bo‘limi (admin):", reply_markup=driver_main_kb())
+
+    if is_superdriver(uid):
+        await save_users()
+        return await bot.send_message(chat_id, "Haydovchi bo‘limi:", reply_markup=driver_main_kb())
 
     status = u["driver_status"]
     if status in ("none", "rejected"):
@@ -93,6 +99,14 @@ async def driver_apply(call: types.CallbackQuery):
     uid = str(call.from_user.id)
     u = get_user(uid)
 
+    if is_superdriver(uid):
+        await save_users()
+        try:
+            await call.message.edit_text("Haydovchi bo‘limi:", reply_markup=driver_main_kb())
+        except Exception:
+            await call.message.answer("Haydovchi bo‘limi:", reply_markup=driver_main_kb())
+        return await call.answer()
+
     if u["driver_status"] == "pending":
         return await call.answer("Siz allaqachon ariza yuborgansiz. Iltimos kuting.", show_alert=True)
     if u["driver_status"] == "approved":
@@ -121,6 +135,9 @@ async def admin_driver_action(call: types.CallbackQuery):
     action, _, uid = call.data.partition(":")
     if not uid:
         return await call.answer("Xatolik.", show_alert=True)
+
+    if is_superdriver(uid):
+        return await call.answer("❌ Haydovchi topilmadi.", show_alert=True)
 
     u = get_user(uid)
 
@@ -230,7 +247,7 @@ async def admin_drivers_list(call: types.CallbackQuery, state: FSMContext):
     kb = types.InlineKeyboardMarkup()
     found = False
     for uid, u in users_store.data["users"].items():
-        if u.get("driver_status") == "approved":
+        if u.get("driver_status") == "approved" and not is_superdriver(uid):
             kb.add(types.InlineKeyboardButton(display_name(u, uid), callback_data=f"drv_view:{uid}"))
             found = True
     kb.add(types.InlineKeyboardButton("🏠 Bosh menyu", callback_data="menu:home"))

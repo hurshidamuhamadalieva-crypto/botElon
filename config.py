@@ -46,6 +46,33 @@ ADMINS = [6731395876, 994898436]                # admin(lar) telegram ID si
 ADMIN_PHONE = "+998940081100"         # admin telefon raqami (foydalanuvchiga ko'rsatiladi)
 ADMIN_USERNAME = "@Taksi_2300"     # admin telegram username (foydalanuvchiga ko'rsatiladi)
 
+# ==================== SUPERDRIVER ====================
+# Super haydovchilarning Telegram ID larini shu ro'yxatga kiriting.
+# Masalan: SUPERDRIVERS = [123456789, 987654321]
+# Bu ro'yxatdagi haydovchilar:
+#   - ID orqali bot tomonidan avtomatik taniladi
+#   - Umrbodlik tasdiqlangan haydovchi bo'ladi
+#   - To'lov va tarif umuman so'ralmaydi
+#   - Adminlar ro'yxatida va admin tekshiruvlarida ko'rinmaydi
+SUPERDRIVERS = [8091041280, 6406778975]
+
+
+def is_superdriver(uid) -> bool:
+    """Foydalanuvchi ID si SUPERDRIVERS ro'yxatida bor-yo'qligini tekshiradi."""
+    if uid is None:
+        return False
+    try:
+        uid_int = int(uid)
+    except (TypeError, ValueError):
+        return False
+    for item in SUPERDRIVERS:
+        try:
+            if int(item) == uid_int:
+                return True
+        except (TypeError, ValueError):
+            continue
+    return False
+
 # ==================== GURUH / KANALLAR ====================
 DRIVER_CHANNELS = [-1002212426507, -1002258300973, -1002336638025, -1001742021244, -1001845354641, -1003606858676, -1003219105470, -1002011875066, -1002454683003, -1001168970257, -1002063458402, -1002401105872, -1002600109601, -1002249456576, -1002349130903, -1002071453667, -1002671120549, -1002273702888, -1002196478283, -1002774668004, -1002297904848, -1002127049109, -1003337428648, -1002608835570, -1002423815896, -1002437079607]     # haydovchilar e'lonlari shu yerga tushadi
 PASSENGER_CHANNELS = [-1003871778653, -1005827016412]  # yo'lovchilar e'lonlari shu yerga tushadi

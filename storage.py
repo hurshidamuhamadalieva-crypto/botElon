@@ -9,6 +9,7 @@ klassi ishlatiladi.
 """
 import copy
 import json
+import time
 import asyncio
 from pathlib import Path
 
@@ -159,7 +160,7 @@ class FileStorage(BaseStorage):
 
 
 # ==================== OMBORLAR ====================
-from config import DATA_FILE, ADS_FILE, PAYMENTS_FILE  # noqa: E402
+from config import DATA_FILE, ADS_FILE, PAYMENTS_FILE, is_superdriver  # noqa: E402
 
 users_store = JSONStore(DATA_FILE, {"users": {}, "admin_notifs": {}, "ad_counter": 0})
 ads_store = JSONStore(ADS_FILE, {"driver": {}, "passenger": {}})
@@ -184,6 +185,20 @@ DEFAULT_USER = {
 }
 
 
+def _ensure_superdriver_user(u: dict) -> dict:
+    """Superdriver uchun umrbodlik tasdiqlangan holatni kafolatlaydi."""
+    u["driver_status"] = "approved"
+    sub = u.setdefault("subscription", {})
+    sub["tariff"] = "♾ Umrbod"
+    if sub.get("start") is None:
+        sub["start"] = time.time()
+    sub["end"] = None
+    sub["active"] = True
+    sub["reminded_3d"] = False
+    sub["reminded_expired"] = False
+    return u
+
+
 def get_user(uid: str) -> dict:
     """Foydalanuvchi yozuvini qaytaradi, yo'q bo'lsa yaratadi."""
     users = users_store.data["users"]
@@ -192,6 +207,8 @@ def get_user(uid: str) -> dict:
     else:
         # eski yozuvlarda yetishmayotgan maydonlarni to'ldirish
         _deep_fill(users[uid], DEFAULT_USER)
+    if is_superdriver(uid):
+        _ensure_superdriver_user(users[uid])
     return users[uid]
 
 

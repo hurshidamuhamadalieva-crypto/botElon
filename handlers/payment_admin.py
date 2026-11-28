@@ -5,7 +5,7 @@ from aiogram import types
 from aiogram.dispatcher import FSMContext
 
 from bot_instance import bot, dp
-from config import ADMINS, TARIFFS, ADMIN_PHONE, ADMIN_USERNAME
+from config import ADMINS, TARIFFS, ADMIN_PHONE, ADMIN_USERNAME, is_superdriver
 from storage import get_user, save_users, payments_store, save_payments
 from stickers import send_sticker_safe
 from utils import fmt_date, display_name, fmt_money
@@ -37,6 +37,8 @@ async def admin_payment_action(call: types.CallbackQuery):
         return await call.answer("Bu so‘rov allaqachon ko‘rib chiqilgan.", show_alert=True)
 
     uid = p["uid"]
+    if is_superdriver(uid):
+        return await call.answer("To‘lov topilmadi.", show_alert=True)
     tariff = TARIFFS[p["tariff"]]
 
     if action == "pay_ok":
@@ -97,7 +99,7 @@ async def admin_payments_list(call: types.CallbackQuery, state: FSMContext):
 
     pending = [
         (pid, p) for pid, p in payments_store.data["payments"].items()
-        if p["status"] == "pending"
+        if p["status"] == "pending" and not is_superdriver(p["uid"])
     ]
     if not pending:
         try:
