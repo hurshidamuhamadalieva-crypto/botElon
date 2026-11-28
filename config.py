@@ -48,7 +48,7 @@ ADMIN_USERNAME = "@Taksi_2300"     # admin telegram username (foydalanuvchiga ko
 
 # ==================== GURUH / KANALLAR ====================
 DRIVER_CHANNELS = [-1002212426507, -1002258300973, -1002336638025, -1001742021244, -1001845354641, -1003606858676, -1003219105470, -1002011875066, -1002454683003, -1001168970257, -1002063458402, -1002401105872, -1002600109601, -1002249456576, -1002349130903, -1002071453667, -1002671120549, -1002273702888, -1002196478283, -1002774668004, -1002297904848, -1002127049109, -1003337428648, -1002608835570, -1002423815896, -1002437079607]     # haydovchilar e'lonlari shu yerga tushadi
-PASSENGER_CHANNELS = [-1003871778653]  # yo'lovchilar e'lonlari shu yerga tushadi
+PASSENGER_CHANNELS = [-1003871778653, -1005827016412]  # yo'lovchilar e'lonlari shu yerga tushadi
 
 # ==================== FAYLLAR ====================
 # Railway Volume ulangan bo'lsa, DATA_DIR=/app/storage_data qilib qo'yishingiz mumkin
